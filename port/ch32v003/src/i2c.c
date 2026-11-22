@@ -159,10 +159,9 @@ devic_err_t devic_i2c_transferv(devic_i2c_t *dev, uint8_t address, const devic_i
         *(read_buf + 1) = I2C_ReceiveData(I2C1);
     }
     else
-        // TODO it looks like we still read (but discard) one additional byte sometimes
         for (size_t i = 0; i < read_len; i++)
         {
-            devic_err_return(wait_event(I2C_EVENT_MASTER_BYTE_RECEIVED)); // EVT7
+            devic_err_return(wait_flag(I2C_FLAG_RXNE, SET)); // EVT7
             if (i + 2 == read_len)
             {
                 I2C_AcknowledgeConfig(I2C1, DISABLE); // EVT7_1

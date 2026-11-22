@@ -1,3 +1,7 @@
 add_library(BME280_SensorAPI INTERFACE)
 target_include_directories(BME280_SensorAPI INTERFACE BME280_SensorAPI/)
 target_sources(BME280_SensorAPI INTERFACE BME280_SensorAPI/bme280.c)
+
+add_library(BME68x_SensorAPI INTERFACE)
+target_include_directories(BME68x_SensorAPI INTERFACE BME68x_SensorAPI/)
+target_sources(BME68x_SensorAPI INTERFACE BME68x_SensorAPI/bme68x.c)
