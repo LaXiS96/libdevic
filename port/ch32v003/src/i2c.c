@@ -91,9 +91,12 @@ static devic_err_t wait_flag(uint32_t flag, FlagStatus expected)
 
 devic_err_t devic_i2c_transfer(devic_i2c_t *dev, uint8_t address, const uint8_t *write_buf, size_t write_len, uint8_t *read_buf, size_t read_len)
 {
-    return devic_i2c_transferv(dev, address,
-                               (devic_i2c_buffer_t[]){{.data = write_buf, .length = write_len}}, 1,
-                               read_buf, read_len);
+    if (write_buf != NULL && write_len > 0)
+        return devic_i2c_transferv(dev, address,
+                                   (devic_i2c_buffer_t[]){{.data = write_buf, .length = write_len}}, 1,
+                                   read_buf, read_len);
+    else
+        return devic_i2c_transferv(dev, address, NULL, 0, read_buf, read_len);
 }
 
 devic_err_t devic_i2c_transferv(devic_i2c_t *dev, uint8_t address, const devic_i2c_buffer_t *write_bufs, size_t write_len, uint8_t *read_buf, size_t read_len)
@@ -132,11 +135,6 @@ devic_err_t devic_i2c_transferv(devic_i2c_t *dev, uint8_t address, const devic_i
     I2C_GenerateSTART(I2C1, ENABLE);
     devic_err_return(wait_event(I2C_EVENT_MASTER_MODE_SELECT)); // EVT5
 
-    if (read_len == 2)
-        I2C_NACKPositionConfig(I2C1, I2C_NACKPosition_Next);
-    else
-        I2C_NACKPositionConfig(I2C1, I2C_NACKPosition_Current);
-
     I2C_AcknowledgeConfig(I2C1, ENABLE);
 
     I2C_Send7bitAddress(I2C1, address << 1, I2C_Direction_Receiver);
@@ -144,14 +142,15 @@ devic_err_t devic_i2c_transferv(devic_i2c_t *dev, uint8_t address, const devic_i
 
     if (read_len == 1)
     {
-        I2C_AcknowledgeConfig(I2C1, DISABLE); // EVT6_1
+        I2C_NACKPositionConfig(I2C1, I2C_NACKPosition_Current); // EVT6_1
+        I2C_AcknowledgeConfig(I2C1, DISABLE);
         I2C_GenerateSTOP(I2C1, ENABLE);
         devic_err_return(wait_flag(I2C_FLAG_RXNE, SET));
         *read_buf = I2C_ReceiveData(I2C1);
     }
     else if (read_len == 2)
     {
-        // Thank you WCH for not properly documenting the 2-byte read sequence
+        I2C_NACKPositionConfig(I2C1, I2C_NACKPosition_Next);
         I2C_AcknowledgeConfig(I2C1, DISABLE);
         devic_err_return(wait_flag(I2C_FLAG_RXNE | I2C_FLAG_BTF, SET));
         I2C_GenerateSTOP(I2C1, ENABLE);
@@ -159,12 +158,14 @@ devic_err_t devic_i2c_transferv(devic_i2c_t *dev, uint8_t address, const devic_i
         *(read_buf + 1) = I2C_ReceiveData(I2C1);
     }
     else
-        for (size_t i = 0; i < read_len; i++)
+        // Note: there doesn't seem to be a correct way to ensure we don't read (and discard) one additional byte
+        while (read_len > 0)
         {
             devic_err_return(wait_flag(I2C_FLAG_RXNE, SET)); // EVT7
-            if (i + 2 == read_len)
+            read_len--;
+            if (read_len == 1)
             {
-                I2C_AcknowledgeConfig(I2C1, DISABLE); // EVT7_1
+                I2C_NACKPositionConfig(I2C1, I2C_NACKPosition_Next); // EVT7_1
                 I2C_GenerateSTOP(I2C1, ENABLE);
             }
             *read_buf++ = I2C_ReceiveData(I2C1);
