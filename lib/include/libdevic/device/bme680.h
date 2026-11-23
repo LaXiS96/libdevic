@@ -17,5 +17,5 @@ typedef struct
     int8_t api_result;
 } devic_bme680_t;
 
-devic_err_t devic_bme860_init(devic_bme680_t *dev);
+devic_err_t devic_bme680_init(devic_bme680_t *dev);
 devic_err_t devic_bme680_measure(devic_bme680_t *dev, struct bme68x_data *data, uint8_t *new_fields);

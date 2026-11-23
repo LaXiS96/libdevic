@@ -33,7 +33,7 @@ static void bme68x_delay_us(uint32_t period, void *intf_ptr)
     devic_time_delay_us(period);
 }
 
-devic_err_t devic_bme860_init(devic_bme680_t *dev)
+devic_err_t devic_bme680_init(devic_bme680_t *dev)
 {
     dev->api_dev.intf = BME68X_I2C_INTF;
     dev->api_dev.intf_ptr = dev;
