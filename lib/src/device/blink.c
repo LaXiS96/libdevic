@@ -9,5 +9,8 @@ void devic_blink_init(devic_blink_t *dev, devic_gpio_t *gpio, devic_gpio_pin_t p
 void devic_blink(devic_blink_t *dev)
 {
     bool state = devic_gpio_get(dev->gpio, dev->pin);
-    devic_gpio_set(dev->gpio, dev->pin, !state);
+    if (state)
+        devic_gpio_clear(dev->gpio, dev->pin);
+    else
+        devic_gpio_set(dev->gpio, dev->pin);
 }

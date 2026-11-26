@@ -3,7 +3,7 @@
 
 int main(void)
 {
-    devic_gpio_set(NULL, 1, true);
+    devic_gpio_set(NULL, 1);
 
     return 0;
 }

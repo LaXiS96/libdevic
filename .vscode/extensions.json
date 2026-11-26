@@ -1,6 +1,12 @@
 {
     "recommendations": [
         "ms-vscode.cpptools",
-        "ms-vscode.cmake-tools"
+        "ms-vscode.cmake-tools",
+        "marus25.cortex-debug",
+        "marus25.cortex-debug-dp-stm32f1",
+        "mcu-debug.mcu-debug",
+        "mcu-debug.rtos-views",
+        "mcu-debug.memory-view",
+        "mcu-debug.peripheral-viewer"
     ]
 }

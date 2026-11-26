@@ -4,3 +4,6 @@
 [submodule "vendor/BME68x_SensorAPI"]
 	path = vendor/BME68x_SensorAPI
 	url = git@github.com:boschsensortec/BME68x_SensorAPI.git
+[submodule "examples/stm32f103/libopencm3"]
+	path = examples/stm32f103/libopencm3
+	url = git@github.com:libopencm3/libopencm3.git
