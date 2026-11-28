@@ -12,6 +12,8 @@ add_subdirectory(
 
 add_executable(examples_stm32f103
     main.c
+    libopencm3/tests/shared/trace.c
+    libopencm3/tests/shared/trace_stdio.c
 )
 
 # Find some of these in the build log after GENLNK (linker script generation)
@@ -22,7 +24,7 @@ set(FLAGS
     -msoft-float
     -specs=nano.specs
     -specs=nosys.specs
-    -flto
+    # -flto
     -ffunction-sections
     -fdata-sections
 )
@@ -45,6 +47,14 @@ target_link_options(examples_stm32f103 PRIVATE
 target_link_libraries(examples_stm32f103 PRIVATE
     libopencm3
     libdevic_port_stm32
+    libdevic_ahtxx
+    libdevic_bme280
+    libdevic_bme680
+)
+
+target_compile_definitions(examples_stm32f103 PRIVATE
+    BME280_32BIT_ENABLE
+    BME68X_DO_NOT_USE_FPU
 )
 
 set_target_properties(examples_stm32f103 PROPERTIES
