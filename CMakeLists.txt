@@ -8,5 +8,5 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 add_subdirectory(lib)
 add_subdirectory(vendor)
-add_subdirectory(examples)
-add_subdirectory(examples/stm32f103)
+# add_subdirectory(examples)
+# add_subdirectory(examples/stm32f103)

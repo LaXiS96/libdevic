@@ -29,7 +29,7 @@ static BME280_INTF_RET_TYPE bme280_write(uint8_t reg_addr, const uint8_t *reg_da
 
 static void bme280_delay_us(uint32_t period, void *intf_ptr)
 {
-    devic_time_delay_us(period);
+    devic_delay_ms((period + 999) / 1000);
 }
 
 devic_err_t devic_bme280_init(devic_bme280_t *dev)
@@ -58,7 +58,7 @@ devic_err_t devic_bme280_init(devic_bme280_t *dev)
 devic_err_t devic_bme280_measure(devic_bme280_t *dev, struct bme280_data *data)
 {
     bme280_err_return(dev, bme280_set_sensor_mode(BME280_POWERMODE_FORCED, &dev->api_dev));
-    devic_time_delay_us(dev->meas_dur);
+    bme280_delay_us(dev->meas_dur, NULL);
     bme280_err_return(dev, bme280_get_sensor_data(BME280_ALL, data, &dev->api_dev));
     return DEVIC_OK;
 }

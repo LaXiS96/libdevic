@@ -60,6 +60,6 @@ int main(void)
         printf("\n");
 
         devic_gpio_set(NULL, led_pin);
-        devic_time_delay_ms(5000);
+        devic_delay_ms(5000);
     }
 }

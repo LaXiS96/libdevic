@@ -30,7 +30,7 @@ static BME68X_INTF_RET_TYPE bme68x_write(uint8_t reg_addr, const uint8_t *reg_da
 
 static void bme68x_delay_us(uint32_t period, void *intf_ptr)
 {
-    devic_time_delay_us(period);
+    devic_delay_ms((period + 999) / 1000);
 }
 
 devic_err_t devic_bme680_init(devic_bme680_t *dev)
@@ -67,7 +67,7 @@ devic_err_t devic_bme680_init(devic_bme680_t *dev)
 devic_err_t devic_bme680_measure(devic_bme680_t *dev, struct bme68x_data *data, uint8_t *new_fields)
 {
     bme680_err_return(dev, bme68x_set_op_mode(BME68X_FORCED_MODE, &dev->api_dev));
-    devic_time_delay_us(dev->meas_dur);
+    bme68x_delay_us(dev->meas_dur, NULL);
     bme680_err_return(dev, bme68x_get_data(BME68X_FORCED_MODE, data, new_fields, &dev->api_dev));
     return DEVIC_OK;
 }

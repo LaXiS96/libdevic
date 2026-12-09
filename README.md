@@ -19,16 +19,15 @@ The name was born because I mistyped `libdevice`.
 
 Add this repository as a submodule in your CMake-based application. Then, add this to your `CMakeLists.txt`:
 ```cmake
-# Import the core library
+# Include the core library and platform port
 add_subdirectory(libdevic)
-# Import the platform port
 add_subdirectory(libdevic/port/ch32v003)
-# Import the devices you are interested in
-add_subdirectory(libdevic/device/blink)
-# Gotta link'em all!
+
+# Link the platform port and any required device
 target_link_libraries(firmware PRIVATE
     libdevic_port_ch32v003
-    libdevic_blink
+    libdevic_bme280
+    libdevic_bme680
 )
 ```
 
@@ -46,5 +45,4 @@ target_link_libraries(firmware PRIVATE
 ```
 
 ## TODOs
-- include ch32v003 sdk (submodule?)
-- bring in BME280/BME680 sensor APIs as submodules and their drivers
+- move examples to separate projects, do not include in main CMakeLists

@@ -66,11 +66,11 @@ static devic_err_t check_errors(void)
 
 static devic_err_t wait_event(uint32_t event)
 {
-    uint32_t start = devic_time_ms;
+    uint32_t start = devic_get_time_ms();
     while (!I2C_CheckEvent(I2C1, event))
     {
         devic_err_return(check_errors());
-        if (devic_time_ms - start >= I2C_TIMEOUT_MS)
+        if (devic_get_time_ms() - start >= I2C_TIMEOUT_MS)
             // TODO do we need to do anything to ensure the next transaction can start?
             return DEVIC_ERR_TIMEOUT;
     }
@@ -79,11 +79,11 @@ static devic_err_t wait_event(uint32_t event)
 
 static devic_err_t wait_flag(uint32_t flag, FlagStatus expected)
 {
-    uint32_t start = devic_time_ms;
+    uint32_t start = devic_get_time_ms();
     while (I2C_GetFlagStatus(I2C1, flag) != expected)
     {
         devic_err_return(check_errors());
-        if (devic_time_ms - start >= I2C_TIMEOUT_MS)
+        if (devic_get_time_ms() - start >= I2C_TIMEOUT_MS)
             return DEVIC_ERR_TIMEOUT;
     }
     return DEVIC_OK;

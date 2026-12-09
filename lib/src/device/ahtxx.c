@@ -34,7 +34,7 @@ devic_err_t devic_ahtxx_measure(devic_ahtxx_t *dev, uint32_t *humidity, int32_t 
     devic_err_return(devic_i2c_transfer(dev->i2c, DEVIC_AHTXX_ADDRESS,
                                         (uint8_t[]){0xAC, 0x33, 0x00}, 3,
                                         NULL, 0));
-    devic_time_delay_ms(80);
+    devic_delay_ms(80);
 
     do
     {
