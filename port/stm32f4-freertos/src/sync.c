@@ -55,6 +55,8 @@ void devic_mutex_unlock(devic_mutex_t *mutex)
 
 #pragma region Event
 
+// Note: event is currently implemented using task notifications
+
 devic_err_t devic_event_init(devic_event_t *event)
 {
     if (event == NULL)
@@ -63,6 +65,8 @@ devic_err_t devic_event_init(devic_event_t *event)
     event->owner = xTaskGetCurrentTaskHandle();
     // TODO notification index
     event->notification_index = 0;
+    // Discard stale notification
+    ulTaskNotifyTakeIndexed(event->notification_index, pdTRUE, 0);
     return DEVIC_OK;
 }
 
@@ -74,6 +78,7 @@ void devic_event_destroy(devic_event_t *event)
     event->owner = NULL;
 }
 
+/** @param timeout_ms `UINT32_MAX` to wait indefinitely */
 devic_err_t devic_event_wait(devic_event_t *event, uint32_t timeout_ms)
 {
     if (event == NULL)
