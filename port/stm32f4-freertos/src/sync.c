@@ -55,66 +55,61 @@ void devic_mutex_unlock(devic_mutex_t *mutex)
 
 #pragma region Event
 
-// Note: event is currently implemented using task notifications
-
 devic_err_t devic_event_init(devic_event_t *event)
 {
     if (event == NULL)
         return DEVIC_ERR_INVALID_ARG;
 
-    event->owner = xTaskGetCurrentTaskHandle();
-    // TODO notification index
-    event->notification_index = 0;
-    // Discard stale notification
-    ulTaskNotifyTakeIndexed(event->notification_index, pdTRUE, 0);
-    return DEVIC_OK;
+    event->handle = xSemaphoreCreateBinary();
+    return event->handle != NULL
+               ? DEVIC_OK
+               : DEVIC_ERR_NO_MEMORY;
 }
 
 void devic_event_destroy(devic_event_t *event)
 {
-    if (event == NULL)
+    if (event == NULL || event->handle == NULL)
         return;
 
-    event->owner = NULL;
+    vSemaphoreDelete(event->handle);
+    event->handle = NULL;
 }
 
 /** @param timeout_ms `UINT32_MAX` to wait indefinitely */
 devic_err_t devic_event_wait(devic_event_t *event, uint32_t timeout_ms)
 {
-    if (event == NULL)
+    if (event == NULL || event->handle == NULL)
         return DEVIC_ERR_INVALID_ARG;
-    if (event->owner != xTaskGetCurrentTaskHandle())
-        return DEVIC_ERR_INVALID_STATE;
 
-    uint32_t result = ulTaskNotifyTakeIndexed(event->notification_index, pdTRUE, timeout_to_ticks(timeout_ms));
-    return result != 0
+    BaseType_t result = xSemaphoreTake(event->handle, timeout_to_ticks(timeout_ms));
+    return result == pdTRUE
                ? DEVIC_OK
                : DEVIC_ERR_TIMEOUT;
 }
 
 bool devic_event_try_wait(devic_event_t *event)
 {
-    if (event == NULL || event->owner != xTaskGetCurrentTaskHandle())
+    if (event == NULL || event->handle == NULL)
         return false;
 
-    return ulTaskNotifyTakeIndexed(event->notification_index, pdTRUE, 0) != 0;
+    return xSemaphoreTake(event->handle, 0) == pdTRUE;
 }
 
 void devic_event_signal(devic_event_t *event)
 {
-    if (event == NULL || event->owner == NULL)
+    if (event == NULL || event->handle == NULL)
         return;
 
-    xTaskNotifyGiveIndexed(event->owner, event->notification_index);
+    xSemaphoreGive(event->handle);
 }
 
 void devic_event_signal_from_isr(devic_event_t *event)
 {
-    if (event == NULL || event->owner == NULL)
+    if (event == NULL || event->handle == NULL)
         return;
 
     BaseType_t higherPriorityTaskWoken = pdFALSE;
-    vTaskNotifyGiveIndexedFromISR(event->owner, event->notification_index, &higherPriorityTaskWoken);
+    xSemaphoreGiveFromISR(event->handle, &higherPriorityTaskWoken);
     portYIELD_FROM_ISR(higherPriorityTaskWoken);
 }
 

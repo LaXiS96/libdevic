@@ -6,9 +6,6 @@
 
 // TODO error handling
 
-// TODO document: init functions should remain port-specific, there is no need to abstract over them
-//      since they will always be called from application code (are you sure about that?)
-
 static void dma_setup(const devic_dma_config_t *c, uint32_t spi, uint32_t direction)
 {
     devic_periph_enable(c->dma);
@@ -25,38 +22,44 @@ static void dma_setup(const devic_dma_config_t *c, uint32_t spi, uint32_t direct
     nvic_enable_irq(c->irq);
 }
 
-devic_err_t devic_spi_init(devic_spi_t *dev, const devic_spi_config_t *config)
+static void spi_start(devic_spi_t *spi)
 {
-    dev->config = config;
+    gpio_mode_setup(spi->config->sck->port, GPIO_MODE_AF, GPIO_PUPD_NONE, spi->config->sck->pin);
+    spi_enable(spi->config->spi);
+}
 
-    uint32_t sck_port = devic_gpio_get_port(config->sck);
-    uint16_t sck_pin = devic_gpio_get_pin(config->sck);
+static void spi_stop(devic_spi_t *spi)
+{
+    gpio_mode_setup(spi->config->sck->port, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, spi->config->sck->pin);
+    spi_disable(spi->config->spi);
+}
 
-    devic_periph_enable(sck_port);
+// TODO since we moved to separate runtime and config structs, we could bring this signature into hal
+devic_err_t devic_spi_init(devic_spi_t *spi, const devic_spi_config_t *config)
+{
+    spi->config = config;
+    devic_err_return(devic_event_init(&spi->dma_complete));
+
+    devic_periph_enable(config->sck->port);
 
     // Keep SCK low. We switch SCK between output and AF modes as needed because the SPI
     // peripheral doesn't drive SCK low when it's disabled.
     // SCK pin must be set to 100MHz, otherwise the last bit of each byte may be corrupted (errata 2.11.4)
-    gpio_clear(sck_port, sck_pin);
-    gpio_mode_setup(sck_port, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, sck_pin);
-    gpio_set_output_options(sck_port, GPIO_OTYPE_PP, GPIO_OSPEED_100MHZ, sck_pin);
-    gpio_set_af(sck_port, config->alt_func_num, sck_pin);
+    gpio_clear(config->sck->port, config->sck->pin);
+    gpio_mode_setup(config->sck->port, GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, config->sck->pin);
+    gpio_set_output_options(config->sck->port, GPIO_OTYPE_PP, GPIO_OSPEED_100MHZ, config->sck->pin);
+    gpio_set_af(config->sck->port, config->sck->af, config->sck->pin);
 
     if (config->mosi != 0)
     {
-        uint32_t mosi_port = devic_gpio_get_port(config->mosi);
-        uint16_t mosi_pin = devic_gpio_get_pin(config->mosi);
-        devic_periph_enable(mosi_port);
-        gpio_set_af(mosi_port, config->alt_func_num, mosi_pin);
-        gpio_mode_setup(mosi_port, GPIO_MODE_AF, GPIO_PUPD_NONE, mosi_pin);
+        devic_periph_enable(config->mosi->port);
+        gpio_set_af(config->mosi->port, config->mosi->af, config->mosi->pin);
+        gpio_mode_setup(config->mosi->port, GPIO_MODE_AF, GPIO_PUPD_NONE, config->mosi->pin);
     }
 
     if (config->miso != 0)
     {
         // TODO miso
-        // uint32_t miso_port = devic_gpio_get_port(config->miso);
-        // uint16_t miso_pin = devic_gpio_get_pin(config->miso);
-        // devic_periph_enable(miso_port);
     }
 
     if (config->dma_tx != NULL)
@@ -83,8 +86,6 @@ devic_err_t devic_spi_init(devic_spi_t *dev, const devic_spi_config_t *config)
 
 devic_err_t devic_spi_transfer(devic_spi_t *spi, const uint8_t *write_data, size_t write_len, uint8_t *read_data, size_t read_len)
 {
-    // TODO we don't ever clean the dma_complete event, do we need to?
-
     bool write = write_data != NULL && write_len > 0;
     bool read = read_data != NULL && read_len > 0;
     if (!write && !read)
@@ -118,17 +119,15 @@ devic_err_t devic_spi_transfer(devic_spi_t *spi, const uint8_t *write_data, size
     else
         spi_disable_rx_dma(spi->config->spi);
 
-    gpio_mode_setup(devic_gpio_get_port(spi->config->sck), GPIO_MODE_AF, GPIO_PUPD_NONE, devic_gpio_get_pin(spi->config->sck));
-    spi_enable(spi->config->spi);
-
     if (write)
     {
         if (spi->config->bidirectional)
             spi_set_bidirectional_transmit_only_mode(spi->config->spi);
 
+        spi_start(spi);
+
         if (dma_tx)
         {
-            devic_event_init(&spi->dma_complete);
             dma_enable_stream(spi->config->dma_tx->dma, spi->config->dma_tx->stream);
             devic_event_wait(&spi->dma_complete, UINT32_MAX);
         }
@@ -140,34 +139,32 @@ devic_err_t devic_spi_transfer(devic_spi_t *spi, const uint8_t *write_data, size
             ;
         while (SPI_SR(spi->config->spi) & SPI_SR_BSY)
             ;
+        spi_stop(spi);
     }
 
-    // TODO what about dual-data-line reading?
     if (read)
     {
         // Clear any pending condition (RXNE mainly)
         SPI_DR(spi->config->spi);
         SPI_SR(spi->config->spi);
 
-        if (dma_rx)
-        {
-            devic_event_init(&spi->dma_complete);
-            dma_enable_stream(spi->config->dma_rx->dma, spi->config->dma_rx->stream);
-        }
-
         if (spi->config->bidirectional)
             spi_set_bidirectional_receive_only_mode(spi->config->spi);
+
+        if (dma_rx)
+            dma_enable_stream(spi->config->dma_rx->dma, spi->config->dma_rx->stream);
+
+        spi_start(spi);
 
         if (dma_rx)
             devic_event_wait(&spi->dma_complete, UINT32_MAX);
         else
             for (size_t i = 0; i < read_len; i++)
                 read_data[i] = spi_read(spi->config->spi);
-    }
 
-    // TODO see RM chapter 20.3.8 for properly terminating a bidirectional read
-    gpio_mode_setup(devic_gpio_get_port(spi->config->sck), GPIO_MODE_OUTPUT, GPIO_PUPD_NONE, devic_gpio_get_pin(spi->config->sck));
-    spi_disable(spi->config->spi);
+        // TODO see RM chapter 20.3.8 for properly terminating a bidirectional read
+        spi_stop(spi);
+    }
 
     return DEVIC_OK;
 }

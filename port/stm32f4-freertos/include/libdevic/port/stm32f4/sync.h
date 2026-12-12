@@ -10,6 +10,5 @@ struct devic_mutex
 
 struct devic_event
 {
-    TaskHandle_t owner;
-    UBaseType_t notification_index;
+    SemaphoreHandle_t handle;
 };

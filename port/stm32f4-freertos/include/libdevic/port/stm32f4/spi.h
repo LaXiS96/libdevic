@@ -4,11 +4,9 @@ struct devic_spi_config
 {
     /** `SPI*` */
     uint32_t spi;
-    devic_gpio_pin_t sck;
-    devic_gpio_pin_t mosi;
-    devic_gpio_pin_t miso;
-    /** `GPIO_AF*` */
-    uint8_t alt_func_num;
+    devic_gpio_t *sck;
+    devic_gpio_t *mosi;
+    devic_gpio_t *miso;
     /** `SPI_CR1_BR_FPCLK_DIV_*` of the peripheral bus clock */
     uint8_t baudrate;
     /** Use one data line (MOSI in master mode) for half duplex communication */

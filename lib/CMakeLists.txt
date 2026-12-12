@@ -27,3 +27,7 @@ target_compile_definitions(libdevic_bme680 INTERFACE BME68X_INTF_RET_TYPE=int32_
 add_library(libdevic_ina226 INTERFACE)
 target_sources(libdevic_ina226 INTERFACE src/device/ina226.c)
 target_link_libraries(libdevic_ina226 INTERFACE libdevic)
+
+add_library(libdevic_ydp420 INTERFACE)
+target_sources(libdevic_ydp420 INTERFACE src/device/ydp420.c)
+target_link_libraries(libdevic_ydp420 INTERFACE libdevic)
